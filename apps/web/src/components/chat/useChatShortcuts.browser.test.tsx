@@ -595,12 +595,14 @@ function ChatWithFindBar(props: { branchOpens: string[]; steps: number[] }) {
     getShortcutContext: () => shortcutContext,
     threadFindActive: true,
     composerRef: { current: null },
-    branchToolbarRef: {
-      // The stand-in branch toolbar implements only the method this test invokes.
-      current: {
-        openBranchPicker: () => void props.branchOpens.push("open"),
-      } as Partial<BranchToolbarHandle> as BranchToolbarHandle,
-    },
+    branchToolbarRefs: [
+      {
+        // The stand-in branch toolbar implements only the method this test invokes.
+        current: {
+          openBranchPicker: () => void props.branchOpens.push("open"),
+        } as Partial<BranchToolbarHandle> as BranchToolbarHandle,
+      },
+    ],
     closeThreadFind: () => {},
     commands: {},
     fallback: () => undefined,
