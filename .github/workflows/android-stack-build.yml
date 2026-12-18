@@ -13,6 +13,7 @@ on:
         type: string
 
 permissions:
+  actions: read
   contents: write
   pages: write
   id-token: write
@@ -221,10 +222,30 @@ jobs:
           HTML
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        id: upload-pages
+        uses: actions/upload-pages-artifact@v5
         with:
           path: site
 
+      - name: Wait for the uploaded Pages artifact to be listed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGES_ARTIFACT_ID: ${{ steps.upload-pages.outputs.artifact_id }}
+        run: |
+          set -euo pipefail
+          : "${PAGES_ARTIFACT_ID:?Missing Pages upload ID}"
+          for attempt in {1..12}; do
+            if artifact_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages" \
+                --jq '.artifacts[] | select(.name == "github-pages" and .expired == false) | .id')" &&
+                [[ "$artifact_id" == "$PAGES_ARTIFACT_ID" ]]; then
+              exit 0
+            fi
+            echo "Waiting for Pages artifact $PAGES_ARTIFACT_ID ($attempt/12)"
+            sleep 5
+          done
+          echo "::error::The uploaded Pages artifact was not listed for this run"
+          exit 1
+
       - name: Deploy F-Droid Pages site
         id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
