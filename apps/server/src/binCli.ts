@@ -20,6 +20,7 @@ import type { browserCommand } from "./cli/browser.ts";
 import type { claudeHistoryCommand } from "./cli/claudeHistory.ts";
 import type { mcpCommand } from "./cli/connect.ts";
 import type { doctorCommand } from "./cli/doctor.ts";
+import type { clusterCommand } from "./cli/cluster.ts";
 import type { environmentCommand } from "./cli/environment.ts";
 import type { feedbackCommand } from "./cli/feedback.ts";
 import type { installCommand } from "./cli/install.ts";
@@ -120,6 +121,7 @@ type LoadedCliSubcommand =
   | typeof pairCommand
   | typeof authCommand
   | typeof environmentCommand
+  | typeof clusterCommand
   | typeof mcpCommand
   | typeof browserCommand
   | typeof projectCommand
@@ -205,6 +207,12 @@ function makeSubcommandEntries(
       description:
         "Name this environment, or link other T3 Code environments so agents here can work there.",
       load: () => import("./cli/environment.ts").then((m) => m.environmentCommand),
+    },
+    {
+      name: "cluster",
+      description:
+        "Trust clusters: groups of machines and devices that find and reach each other once each has joined.",
+      load: () => import("./cli/cluster.ts").then((m) => m.clusterCommand),
     },
     {
       name: "mcp",
