@@ -218,6 +218,35 @@ describe("environment RPC", () => {
     }),
   );
 
+  it.effect("leaves config stream recovery to the supervisor without resetting its backoff", () =>
+    Effect.gen(function* () {
+      const subscribed = yield* Deferred.make<void>();
+      const failure = new RpcClientError.RpcClientError({
+        reason: new RpcClientError.RpcClientDefect({
+          message: "config subscription failed",
+          cause: new Error("socket closed"),
+        }),
+      });
+      const client = {
+        [WS_METHODS.subscribeServerConfig]: () =>
+          Stream.fromEffect(
+            Deferred.succeed(subscribed, undefined).pipe(Effect.andThen(Effect.fail(failure))),
+          ),
+      } as unknown as WsRpcProtocolClient;
+      const { activeSession, retryCount, supervisor } = yield* makeHarness();
+      yield* SubscriptionRef.set(activeSession, Option.some(session(client)));
+      const subscription = yield* subscribe(WS_METHODS.subscribeServerConfig, {}).pipe(
+        Stream.runDrain,
+        Effect.provideService(EnvironmentSupervisor.EnvironmentSupervisor, supervisor),
+        Effect.forkChild,
+      );
+      yield* Deferred.await(subscribed);
+      yield* TestClock.adjust("1 second");
+      yield* Fiber.interrupt(subscription);
+      expect(yield* Ref.get(retryCount)).toBe(0);
+    }),
+  );
+
   it.effect("asks the supervisor to reconnect when a subscription loses its transport", () =>
     Effect.gen(function* () {
       const client = {

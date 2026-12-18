@@ -502,7 +502,9 @@ function subscribeDynamicMapped<TTag extends EnvironmentSubscriptionRpcTag, A>(
                             },
                           ).pipe(
                             Effect.andThen(
-                              isTransportFailure
+                              // The supervisor already handles the config stream's original
+                              // failure. A second retry here bypasses its backoff or refusal.
+                              isTransportFailure && tag !== WS_METHODS.subscribeServerConfig
                                 ? requestSessionRecovery(supervisor, session)
                                 : Effect.void,
                             ),
